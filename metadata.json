@@ -1,0 +1,6 @@
+{
+  "name": "MKA Official Portal",
+  "description": "Official school web portal preview for Mishira Khatun Academy, Bangladesh, featuring notices, class routines, teacher profiles, student result lookup, online admissions, photo gallery, and portal login.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default deny — bucket is NEVER publicly browseable or writable
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function staffPath() {
+      return /databases/ai-studio-mkaofficialporta-7861d4f8-6bdc-413c-9d97-aa6e65a9c5a8/documents/staffUsers/$(request.auth.uid);
+    }
+
+    function teacherPath(teacherId) {
+      return /databases/ai-studio-mkaofficialporta-7861d4f8-6bdc-413c-9d97-aa6e65a9c5a8/documents/teachers/$(teacherId);
+    }
+
+    function isSuperAdminBootstrap() {
+      return isVerifiedUser() && request.auth.token.email == 'ruyelhossainmehedi@gmail.com';
+    }
+
+    function hasActiveStaffDoc() {
+      return isVerifiedUser() &&
+        firestore.exists(staffPath()) &&
+        firestore.get(staffPath()).data.active == true &&
+        (!('deleted' in firestore.get(staffPath()).data) ||
+         firestore.get(staffPath()).data.deleted != true);
+    }
+
+    function isSuperAdmin() {
+      return isSuperAdminBootstrap() || (
+        hasActiveStaffDoc() &&
+        firestore.get(staffPath()).data.role == 'super_admin'
+      );
+    }
+
+    function isVerifiedStaff() {
+      return isSuperAdminBootstrap() || hasActiveStaffDoc();
+    }
+
+    function isOwnTeacherProfile(teacherId) {
+      return hasActiveStaffDoc() &&
+        firestore.get(staffPath()).data.role == 'teacher' &&
+        'teacherProfileId' in firestore.get(staffPath()).data &&
+        firestore.get(staffPath()).data.teacherProfileId == teacherId;
+    }
+
+    function canReadAdmissions() {
+      return isSuperAdmin() || (
+        hasActiveStaffDoc() &&
+        firestore.get(staffPath()).data.role == 'teacher' &&
+        (!('canManageAdmissions' in firestore.get(staffPath()).data) ||
+         firestore.get(staffPath()).data.canManageAdmissions == true)
+      );
+    }
+
+    function isTeacherPublished(teacherId) {
+      return firestore.exists(teacherPath(teacherId)) &&
+        firestore.get(teacherPath(teacherId)).data.published == true;
+    }
+
+    function isSafeImage(maxBytes) {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= maxBytes &&
+        request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+    }
+
+    function isSafeImageOrPdf(maxBytes) {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= maxBytes &&
+        (
+          request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'] ||
+          request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    // Public school logo, hero banner, and gallery images (NO SVG uploads)
+    match /public/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedStaff() && isSafeImageOrPdf(5 * 1024 * 1024);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Teacher profile photos:
+    // - Only published teacher profile photos are publicly viewable on "শিক্ষক পরিচিতি"
+    // - Teachers may upload/update ONLY their own linked profile photo
+    // - Super Admin may manage any teacher profile photo
+    match /teacherPhotos/{teacherId}/{fileName} {
+      allow read: if isTeacherPublished(teacherId) || isVerifiedStaff();
+      allow create, update: if isSafeImage(2 * 1024 * 1024) && (
+        isSuperAdmin() ||
+        isOwnTeacherProfile(teacherId)
+      );
+      allow delete: if isSuperAdmin() || isOwnTeacherProfile(teacherId);
+    }
+
+    // Private admission photos and documents:
+    // - Public visitors may create ONLY during application submission (no overwrite/delete/read)
+    // - Only Super Admin and explicitly authorized admission-reviewing teachers can read
+    // - Overwrites are forbidden once uploaded
+    match /admissions/{applicationId}/{fileName} {
+      allow read: if canReadAdmissions();
+      allow create: if isSafeImageOrPdf(5 * 1024 * 1024);
+      allow update: if false;
+      allow delete: if isSuperAdmin();
+    }
+  }
+}

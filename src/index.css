@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Anek Bangla", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-body: "Noto Sans Bengali", "Anek Bangla", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-mka-forest: #14532d;
+  --color-mka-forest-deep: #0e3b20;
+  --color-mka-emerald: #166534;
+  --color-mka-sage: #dce5df;
+  --color-mka-surface: #eff4f0;
+  --color-mka-canvas: #f6f9f7;
+  --color-mka-ink: #11221a;
+  --color-mka-muted: #455950;
+  --color-mka-gold: #9a6d20;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    background-color: var(--color-mka-canvas);
+    color: var(--color-mka-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: var(--color-mka-forest);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-container {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    margin: 0 !important;
+    padding: 16px !important;
+  }
+}
