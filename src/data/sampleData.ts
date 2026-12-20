@@ -1,3 +1,9 @@
+import campusHeroImage from '../assets/images/campus_hero_1797701927719.jpg';
+import galleryClassroomImage from '../assets/images/gallery_classroom_1797701926148.jpg';
+import galleryCorridorImage from '../assets/images/gallery_corridor_1797701928231.jpg';
+import galleryLibraryImage from '../assets/images/gallery_library_1797701928239.jpg';
+import galleryPlaygroundImage from '../assets/images/gallery_playground_1797701928779.jpg';
+import galleryScienceLabImage from '../assets/images/gallery_science_lab_1797701926001.jpg';
 import type {
   ClassRoutine,
   GalleryItem,
@@ -15,7 +21,7 @@ import type {
  * teacher identities, or student records are represented here.
  */
 
-export const CAMPUS_HERO_IMAGE = '/src/assets/images/campus_hero_1797701927719.jpg';
+export const CAMPUS_HERO_IMAGE = campusHeroImage;
 
 export const SCHOOL_CONTACT: SchoolContactInfo = {
   name: {
@@ -541,7 +547,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
     id: 'gal-02',
     figureNumber: 'Fig. 02',
     category: 'academics',
-    imageSrc: '/src/assets/images/gallery_library_1797701928239.jpg',
+    imageSrc: galleryLibraryImage,
     title: {
       en: 'Reading Room & Library (Illustrative)',
       bn: 'পাঠকক্ষ ও গ্রন্থাগার (প্রতীকী ছবি)',
@@ -560,7 +566,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
     id: 'gal-03',
     figureNumber: 'Fig. 03',
     category: 'academics',
-    imageSrc: '/src/assets/images/gallery_science_lab_1797701926001.jpg',
+    imageSrc: galleryScienceLabImage,
     title: {
       en: 'Science Laboratory (Illustrative)',
       bn: 'বিজ্ঞান গবেষণাগার (প্রতীকী ছবি)',
@@ -579,7 +585,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
     id: 'gal-04',
     figureNumber: 'Fig. 04',
     category: 'grounds',
-    imageSrc: '/src/assets/images/gallery_playground_1797701928779.jpg',
+    imageSrc: galleryPlaygroundImage,
     title: {
       en: 'Campus Field & Grounds (Illustrative)',
       bn: 'খেলার মাঠ ও প্রাঙ্গণ (প্রতীকী ছবি)',
@@ -598,7 +604,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
     id: 'gal-05',
     figureNumber: 'Fig. 05',
     category: 'academics',
-    imageSrc: '/src/assets/images/gallery_classroom_1797701926148.jpg',
+    imageSrc: galleryClassroomImage,
     title: {
       en: 'Sunlit Classroom Interior (Illustrative)',
       bn: 'আলোকিত শ্রেণিকক্ষ (প্রতীকী ছবি)',
@@ -617,7 +623,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
     id: 'gal-06',
     figureNumber: 'Fig. 06',
     category: 'campus',
-    imageSrc: '/src/assets/images/gallery_corridor_1797701928231.jpg',
+    imageSrc: galleryCorridorImage,
     title: {
       en: 'Veranda Colonnade (Illustrative)',
       bn: 'ক্যাম্পাস বারান্দা ও করিডোর (প্রতীকী ছবি)',

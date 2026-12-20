@@ -3,7 +3,7 @@ interface SchoolCrestProps {
   inverted?: boolean;
 }
 
-const OFFICIAL_LOGO_PATH = '/assets/aistudio/Gemini_Generated_Image_40b2d9bf.jpeg';
+const OFFICIAL_LOGO_PATH = `${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_40b2d9bf.jpeg`;
 
 /**
  * Official emblem of Mishira Khatun Academy (মিছিরা খাতুন একাডেমী).
