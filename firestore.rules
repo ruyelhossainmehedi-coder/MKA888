@@ -372,41 +372,41 @@ service cloud.firestore {
         data.referenceCode.matches('^[a-zA-Z0-9_\\-]+$') &&
         (!('formVersion' in data) || data.formVersion is number) &&
         isBoundedString(data.applicantName, 1, 120) &&
-        (!('applicantNameBn' in data) || isBoundedString(data.applicantNameBn, 0, 120)) &&
-        (!('applicantNameEn' in data) || isBoundedString(data.applicantNameEn, 0, 120)) &&
+        (!('applicantNameBn' in data) || (data.applicantNameBn is string && data.applicantNameBn.size() <= 120)) &&
+        (!('applicantNameEn' in data) || (data.applicantNameEn is string && data.applicantNameEn.size() <= 120)) &&
         isValidDateString(data.dateOfBirth) &&
         isValidGrade(data.applyingClass) &&
-        (!('birthRegNo' in data) || isBoundedString(data.birthRegNo, 0, 40)) &&
-        (!('previousSchool' in data) || isBoundedString(data.previousSchool, 0, 160)) &&
-        (!('fatherName' in data) || isBoundedString(data.fatherName, 0, 120)) &&
-        (!('fatherNameBn' in data) || isBoundedString(data.fatherNameBn, 0, 120)) &&
-        (!('fatherNameEn' in data) || isBoundedString(data.fatherNameEn, 0, 120)) &&
-        (!('motherName' in data) || isBoundedString(data.motherName, 0, 120)) &&
-        (!('motherNameBn' in data) || isBoundedString(data.motherNameBn, 0, 120)) &&
-        (!('motherNameEn' in data) || isBoundedString(data.motherNameEn, 0, 120)) &&
+        (!('birthRegNo' in data) || (data.birthRegNo is string && data.birthRegNo.size() <= 40)) &&
+        (!('previousSchool' in data) || (data.previousSchool is string && data.previousSchool.size() <= 160)) &&
+        (!('fatherName' in data) || (data.fatherName is string && data.fatherName.size() <= 120)) &&
+        (!('fatherNameBn' in data) || (data.fatherNameBn is string && data.fatherNameBn.size() <= 120)) &&
+        (!('fatherNameEn' in data) || (data.fatherNameEn is string && data.fatherNameEn.size() <= 120)) &&
+        (!('motherName' in data) || (data.motherName is string && data.motherName.size() <= 120)) &&
+        (!('motherNameBn' in data) || (data.motherNameBn is string && data.motherNameBn.size() <= 120)) &&
+        (!('motherNameEn' in data) || (data.motherNameEn is string && data.motherNameEn.size() <= 120)) &&
         isBoundedString(data.guardianName, 1, 120) &&
-        (!('guardianNameBn' in data) || isBoundedString(data.guardianNameBn, 0, 120)) &&
-        (!('guardianNameEn' in data) || isBoundedString(data.guardianNameEn, 0, 120)) &&
+        (!('guardianNameBn' in data) || (data.guardianNameBn is string && data.guardianNameBn.size() <= 120)) &&
+        (!('guardianNameEn' in data) || (data.guardianNameEn is string && data.guardianNameEn.size() <= 120)) &&
         data.guardianRelation is string && data.guardianRelation in ['Father', 'Mother', 'Legal Guardian'] &&
         isBoundedString(data.contactPhone, 6, 32) &&
-        (!('contactEmail' in data) || (isBoundedString(data.contactEmail, 0, 160) && (data.contactEmail.size() == 0 || isValidEmail(data.contactEmail)))) &&
-        (!('village' in data) || isBoundedString(data.village, 0, 120)) &&
-        (!('ward' in data) || isBoundedString(data.ward, 0, 40)) &&
-        (!('union' in data) || isBoundedString(data.union, 0, 120)) &&
-        (!('postOffice' in data) || isBoundedString(data.postOffice, 0, 120)) &&
-        (!('upazila' in data) || isBoundedString(data.upazila, 0, 120)) &&
-        (!('district' in data) || isBoundedString(data.district, 0, 120)) &&
-        (!('address' in data) || isBoundedString(data.address, 0, 400)) &&
+        (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 160 && (data.contactEmail.size() == 0 || isValidEmail(data.contactEmail)))) &&
+        (!('village' in data) || (data.village is string && data.village.size() <= 120)) &&
+        (!('ward' in data) || (data.ward is string && data.ward.size() <= 40)) &&
+        (!('union' in data) || (data.union is string && data.union.size() <= 120)) &&
+        (!('postOffice' in data) || (data.postOffice is string && data.postOffice.size() <= 120)) &&
+        (!('upazila' in data) || (data.upazila is string && data.upazila.size() <= 120)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 120)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 400)) &&
         (!('photoUrl' in data) || isOptionalSafeUrl(data.photoUrl)) &&
-        (!('photoPath' in data) || isBoundedString(data.photoPath, 0, 300)) &&
+        (!('photoPath' in data) || (data.photoPath is string && data.photoPath.size() <= 300)) &&
         (!('documentUrl' in data) || isOptionalSafeUrl(data.documentUrl)) &&
-        (!('documentPath' in data) || isBoundedString(data.documentPath, 0, 300)) &&
+        (!('documentPath' in data) || (data.documentPath is string && data.documentPath.size() <= 300)) &&
         (!('customFields' in data) || (data.customFields is map && data.customFields.size() <= 30)) &&
-        (!('notes' in data) || isBoundedString(data.notes, 0, 600)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 600)) &&
         data.status is string && data.status in ['submitted', 'pending', 'under_review', 'approved', 'rejected'] &&
-        (!('reviewedByUid' in data) || isBoundedString(data.reviewedByUid, 0, 128)) &&
-        (!('reviewedByName' in data) || isBoundedString(data.reviewedByName, 0, 120)) &&
-        (!('reviewedByRole' in data) || isBoundedString(data.reviewedByRole, 0, 32)) &&
+        (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128)) &&
+        (!('reviewedByName' in data) || (data.reviewedByName is string && data.reviewedByName.size() <= 120)) &&
+        (!('reviewedByRole' in data) || (data.reviewedByRole is string && data.reviewedByRole.size() <= 32)) &&
         (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -806,58 +806,66 @@ service cloud.firestore {
       allow get: if isValidId(applicationId) && canManageAdmissions();
       allow list: if canManageAdmissions();
       allow create: if isValidId(applicationId) &&
-        incoming().keys().hasAll(['referenceCode', 'applicantName', 'dateOfBirth', 'applyingClass', 'guardianName', 'guardianRelation', 'contactPhone', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['referenceCode', 'formVersion', 'applicantName', 'applicantNameBn', 'applicantNameEn', 'dateOfBirth', 'applyingClass', 'birthRegNo', 'previousSchool', 'fatherName', 'fatherNameBn', 'fatherNameEn', 'motherName', 'motherNameBn', 'motherNameEn', 'guardianName', 'guardianNameBn', 'guardianNameEn', 'guardianRelation', 'contactPhone', 'contactEmail', 'village', 'ward', 'union', 'postOffice', 'upazila', 'district', 'address', 'photoUrl', 'photoPath', 'documentUrl', 'documentPath', 'customFields', 'notes', 'status', 'createdAt', 'updatedAt']) &&
-        isValidAdmissionApplication(incoming()) &&
-        incoming().status == 'pending' &&
-        (!('birthRegNo' in incoming()) || incoming().birthRegNo.size() == 0 || incoming().birthRegNo.matches('^\\d{17}$')) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        request.resource.data.keys().hasAll(['referenceCode', 'applicantName', 'dateOfBirth', 'applyingClass', 'guardianName', 'guardianRelation', 'contactPhone', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['referenceCode', 'formVersion', 'applicantName', 'applicantNameBn', 'applicantNameEn', 'dateOfBirth', 'applyingClass', 'birthRegNo', 'previousSchool', 'fatherName', 'fatherNameBn', 'fatherNameEn', 'motherName', 'motherNameBn', 'motherNameEn', 'guardianName', 'guardianNameBn', 'guardianNameEn', 'guardianRelation', 'contactPhone', 'contactEmail', 'village', 'ward', 'union', 'postOffice', 'upazila', 'district', 'address', 'photoUrl', 'photoPath', 'documentUrl', 'documentPath', 'customFields', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        isValidAdmissionApplication(request.resource.data) &&
+        request.resource.data.status == 'pending' &&
+        (!('birthRegNo' in request.resource.data) || request.resource.data.birthRegNo.size() == 0 || request.resource.data.birthRegNo.matches('^\\d{17}$')) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
       allow update: if isValidId(applicationId) &&
-        incoming().referenceCode == existing().referenceCode &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
+        request.resource.data.referenceCode == resource.data.referenceCode &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
         (
           (
             isVerifiedUser() &&
             canApproveAdmissions() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'reviewedByUid', 'reviewedByName', 'reviewedByRole', 'reviewedAt', 'updatedAt']) &&
-            isValidAdmissionStatusUpdate(incoming()) &&
-            incoming().reviewedByUid == request.auth.uid
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes', 'reviewedByUid', 'reviewedByName', 'reviewedByRole', 'reviewedAt', 'updatedAt']) &&
+            isValidAdmissionStatusUpdate(request.resource.data) &&
+            request.resource.data.reviewedByUid == request.auth.uid
           ) ||
           (
             isVerifiedUser() &&
             isClerk() &&
             canManageAdmissions() &&
-            existing().status != 'approved' &&
-            existing().status != 'rejected' &&
-            incoming().status in ['submitted', 'pending', 'under_review'] &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'reviewedByUid', 'reviewedByName', 'reviewedByRole', 'reviewedAt', 'updatedAt']) &&
-            isValidAdmissionStatusUpdate(incoming()) &&
-            incoming().reviewedByUid == request.auth.uid
+            resource.data.status != 'approved' &&
+            resource.data.status != 'rejected' &&
+            request.resource.data.status in ['submitted', 'pending', 'under_review'] &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes', 'reviewedByUid', 'reviewedByName', 'reviewedByRole', 'reviewedAt', 'updatedAt']) &&
+            isValidAdmissionStatusUpdate(request.resource.data) &&
+            request.resource.data.reviewedByUid == request.auth.uid
           ) ||
           (
             isVerifiedUser() &&
             canApproveAdmissions() &&
-            isValidAdmissionApplication(incoming()) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['applicantName', 'applicantNameBn', 'applicantNameEn', 'dateOfBirth', 'applyingClass', 'birthRegNo', 'previousSchool', 'fatherName', 'fatherNameBn', 'fatherNameEn', 'motherName', 'motherNameBn', 'motherNameEn', 'guardianName', 'guardianNameBn', 'guardianNameEn', 'guardianRelation', 'contactPhone', 'contactEmail', 'village', 'ward', 'union', 'postOffice', 'upazila', 'district', 'address', 'photoUrl', 'photoPath', 'documentUrl', 'documentPath', 'notes', 'status', 'updatedAt'])
+            isValidAdmissionApplication(request.resource.data) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applicantName', 'applicantNameBn', 'applicantNameEn', 'dateOfBirth', 'applyingClass', 'birthRegNo', 'previousSchool', 'fatherName', 'fatherNameBn', 'fatherNameEn', 'motherName', 'motherNameBn', 'motherNameEn', 'guardianName', 'guardianNameBn', 'guardianNameEn', 'guardianRelation', 'contactPhone', 'contactEmail', 'village', 'ward', 'union', 'postOffice', 'upazila', 'district', 'address', 'photoUrl', 'photoPath', 'documentUrl', 'documentPath', 'notes', 'status', 'updatedAt'])
           ) ||
           (
-            existing().status == 'pending' &&
-            incoming().status == 'pending' &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['photoUrl', 'photoPath', 'documentUrl', 'documentPath', 'updatedAt']) &&
+            resource.data.status == 'pending' &&
+            request.resource.data.status == 'pending' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoUrl', 'photoPath', 'documentUrl', 'documentPath', 'updatedAt']) &&
             (
-              !('photoUrl' in incoming().diff(existing()).affectedKeys()) ||
-              (!('photoUrl' in existing()) || existing().photoUrl.size() == 0)
+              !('photoUrl' in request.resource.data.diff(resource.data).affectedKeys()) ||
+              (!('photoUrl' in resource.data) || resource.data.photoUrl.size() == 0)
             ) &&
             (
-              !('documentUrl' in incoming().diff(existing()).affectedKeys()) ||
-              (!('documentUrl' in existing()) || existing().documentUrl.size() == 0)
+              !('photoPath' in request.resource.data.diff(resource.data).affectedKeys()) ||
+              (!('photoPath' in resource.data) || resource.data.photoPath.size() == 0)
             ) &&
-            (!('photoUrl' in incoming()) || isOptionalSafeUrl(incoming().photoUrl)) &&
-            (!('photoPath' in incoming()) || (isBoundedString(incoming().photoPath, 0, 300) && (incoming().photoPath.size() == 0 || incoming().photoPath.matches('^admissions/' + applicationId + '/.*')))) &&
-            (!('documentUrl' in incoming()) || isOptionalSafeUrl(incoming().documentUrl)) &&
-            (!('documentPath' in incoming()) || (isBoundedString(incoming().documentPath, 0, 300) && (incoming().documentPath.size() == 0 || incoming().documentPath.matches('^admissions/' + applicationId + '/.*'))))
+            (
+              !('documentUrl' in request.resource.data.diff(resource.data).affectedKeys()) ||
+              (!('documentUrl' in resource.data) || resource.data.documentUrl.size() == 0)
+            ) &&
+            (
+              !('documentPath' in request.resource.data.diff(resource.data).affectedKeys()) ||
+              (!('documentPath' in resource.data) || resource.data.documentPath.size() == 0)
+            ) &&
+            (!('photoUrl' in request.resource.data) || isOptionalSafeUrl(request.resource.data.photoUrl)) &&
+            (!('photoPath' in request.resource.data) || (request.resource.data.photoPath is string && request.resource.data.photoPath.size() <= 300 && (request.resource.data.photoPath.size() == 0 || request.resource.data.photoPath.matches('^admissions/' + applicationId + '/.*')))) &&
+            (!('documentUrl' in request.resource.data) || isOptionalSafeUrl(request.resource.data.documentUrl)) &&
+            (!('documentPath' in request.resource.data) || (request.resource.data.documentPath is string && request.resource.data.documentPath.size() <= 300 && (request.resource.data.documentPath.size() == 0 || request.resource.data.documentPath.matches('^admissions/' + applicationId + '/.*'))))
           )
         );
       allow delete: if isValidId(applicationId) && isSuperAdmin();

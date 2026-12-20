@@ -48,63 +48,115 @@ const ALLOWED_UPLOAD_MIME = [...ALLOWED_IMAGE_MIME, 'application/pdf'];
 export function formatStorageError(error: unknown, isBn = true): string {
   const raw = error instanceof Error ? error.message : String(error);
   const code = (error as { code?: string } | null)?.code ?? '';
+  const serverResponse =
+    (error as { customData?: { serverResponse?: string } } | null)?.customData?.serverResponse ?? '';
+  const combined = `${code} ${raw} ${serverResponse}`.toLowerCase();
+
   if (
     code === 'storage/bucket-not-found' ||
     code === 'storage/project-not-found' ||
-    raw.includes('404') ||
-    raw.includes('Not Found')
+    combined.includes('404') ||
+    combined.includes('not found') ||
+    combined.includes('does not exist')
   ) {
     return isBn
-      ? 'Firebase Storage এখনো সক্রিয় (Enable) করা হয়নি। Firebase Console → Storage → Get Started চালু করে storage.rules প্রকাশ করুন।'
-      : 'Firebase Storage is not enabled yet for this project. Enable it in Firebase Console → Storage → Get Started and publish storage.rules.';
+      ? 'Firebase Storage বাকেট এখনো সক্রিয় (Enable) করা হয়নি (404)। Firebase Console → Storage → Get Started চালু করে storage.rules প্রকাশ করুন।'
+      : 'Firebase Storage bucket is not initialized yet (404). Enable Storage in Firebase Console → Storage → Get Started and publish storage.rules.';
   }
-  if (code === 'storage/unauthorized' || raw.toLowerCase().includes('permission')) {
+  if (code === 'storage/unauthorized' || combined.includes('permission') || combined.includes('403')) {
     return isBn
-      ? 'ফাইল আপলোড বা পড়ার অনুমতি পাওয়া যায়নি। Firebase Console-এ storage.rules প্রকাশ ও আপনার অ্যাকাউন্টের অনুমতি যাচাই করুন।'
-      : 'Storage permission denied. Publish storage.rules in Firebase Console and verify your account role.';
+      ? 'Firebase Storage-এ ফাইল আপলোড বা পড়ার অনুমতি পাওয়া যায়নি (storage/unauthorized)। Firebase Console-এ storage.rules প্রকাশ ও আপনার অনুমতি যাচাই করুন।'
+      : 'Storage permission denied (storage/unauthorized). Publish storage.rules in Firebase Console and verify permissions.';
   }
   if (code === 'storage/canceled') {
     return isBn ? 'ফাইল আপলোড বাতিল হয়েছে।' : 'File upload was canceled.';
   }
   if (code === 'storage/retry-limit-exceeded') {
     return isBn
-      ? 'নেটওয়ার্ক সমস্যার কারণে আপলোড সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
-      : 'Upload timed out due to network issues. Please try again.';
+      ? 'নেটওয়ার্ক বা Storage সংযোগ সমস্যার কারণে আপলোড সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+      : 'Upload timed out due to network or Storage connection issues. Please try again.';
   }
   return isBn
-    ? 'ফাইল আপলোড করা যায়নি। অনুগ্রহ করে সঠিক JPG/PNG/WEBP/PDF ফাইল ব্যবহার করে পুনরায় চেষ্টা করুন।'
-    : 'Unable to upload file. Please use a valid JPG/PNG/WEBP/PDF file and try again.';
+    ? `ফাইল আপলোড করা যায়নি (${code || 'storage-error'})। অনুগ্রহ করে সঠিক JPG/PNG/WEBP/PDF ফাইল ব্যবহার করে পুনরায় চেষ্টা করুন।`
+    : `Unable to upload file (${code || 'storage-error'}). Please verify the file format and try again.`;
 }
 
 export function formatFriendlyFirestoreError(error: unknown, isBn = true): string {
   const raw = error instanceof Error ? error.message : String(error);
-  const lower = raw.toLowerCase();
-  if (lower.includes('permission') || lower.includes('insufficient')) {
+  let innerError = raw;
+  let operationType = '';
+  let path = '';
+  let userId: string | null | undefined;
+  let emailVerified: boolean | null | undefined;
+
+  if (raw.startsWith('{') && raw.includes('"operationType"')) {
+    try {
+      const parsed = JSON.parse(raw) as {
+        error?: string;
+        operationType?: string;
+        path?: string | null;
+        authInfo?: { userId?: string | null; emailVerified?: boolean | null };
+      };
+      innerError = parsed.error || raw;
+      operationType = parsed.operationType || '';
+      path = parsed.path || '';
+      userId = parsed.authInfo?.userId;
+      emailVerified = parsed.authInfo?.emailVerified;
+    } catch {
+      // keep raw
+    }
+  }
+
+  const lower = innerError.toLowerCase();
+
+  if (lower.includes('quota exceeded') || lower.includes('resource-exhausted')) {
     return isBn
-      ? 'অনুমতিজনিত ত্রুটির কারণে কাজটি সম্পন্ন হয়নি। অনুগ্রহ করে আপনার অ্যাকাউন্টের অনুমতি যাচাই করুন।'
-      : 'Permission denied. Please verify your account permissions and deployed security rules.';
+      ? 'দৈনিক Firestore কোটা পূর্ণ হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।'
+      : 'Daily Firestore quota exceeded. Please try again later.';
+  }
+  if (lower.includes('not-found') || lower.includes('no document to update')) {
+    return isBn
+      ? `সংশ্লিষ্ট রেকর্ডটি (${path || 'document'}) ডাটাবেসে পাওয়া যায়নি। পেজ রিলোড করে আবার চেষ্টা করুন।`
+      : `Target record (${path || 'document'}) was not found. Reload and try again.`;
+  }
+  if (lower.includes('invalid-argument') || lower.includes('failed-precondition')) {
+    return isBn
+      ? `তথ্যের ধরন বা শর্ত সঠিক নয় (${path || 'Firestore'}): অনুগ্রহ করে সব ঘরের মান যাচাই করে আবার চেষ্টা করুন।`
+      : `Invalid field data or precondition (${path || 'Firestore'}). Please verify all inputs and try again.`;
   }
   if (lower.includes('offline') || lower.includes('network') || lower.includes('unavailable')) {
     return isBn
       ? 'সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
       : 'Unable to reach Firebase right now. Check your internet connection and try again.';
   }
-  if (raw.startsWith('{') && raw.includes('"operationType"')) {
-    try {
-      const parsed = JSON.parse(raw) as { error?: string };
-      if (parsed.error && parsed.error.toLowerCase().includes('permission')) {
-        return isBn
-          ? 'অনুমতিজনিত ত্রুটির কারণে কাজটি সম্পন্ন হয়নি। অনুগ্রহ করে তথ্য ও অনুমতি যাচাই করুন।'
-          : 'Permission denied while saving to Firestore.';
-      }
-    } catch {
-      // fall through
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    if (path.startsWith('admissions') && operationType === 'create') {
+      return isBn
+        ? 'ভর্তি আবেদনের তথ্য Firestore নিরাপত্তা নিয়ম (validation/rules) অনুযায়ী গৃহীত হয়নি। অনুগ্রহ করে ১৭ ডিজিটের জন্মনিবন্ধন নম্বর, জন্ম তারিখ ও অভিভাবকের তথ্য যাচাই করুন এবং সর্বশেষ firestore.rules প্রকাশিত আছে কিনা দেখুন।'
+        : 'Admission submission did not pass Firestore rules validation. Check required fields (17-digit birth registration, date of birth, guardian phone) and verify firestore.rules is deployed.';
     }
+    if (path.startsWith('admissions') && operationType === 'update') {
+      return isBn
+        ? 'আবেদনের সাথে আপলোডকৃত ফাইলের তথ্য সংযুক্ত করতে অনুমতি পাওয়া যায়নি। আবেদনটি এখনো "pending" অবস্থায় আছে কিনা এবং firestore.rules প্রকাশিত কিনা যাচাই করুন।'
+        : 'Unable to attach uploaded files to the pending admission record. Verify the application is still pending and firestore.rules is deployed.';
+    }
+    if (!userId) {
+      return isBn
+        ? 'এই কাজের জন্য অনুমোদিত গুগল অ্যাকাউন্ট দিয়ে লগইন করা প্রয়োজন।'
+        : 'Authentication is required for this action. Please sign in with an authorized account.';
+    }
+    if (emailVerified === false) {
+      return isBn
+        ? 'আপনার ইমেইল যাচাইকৃত নয়। অনুগ্রহ করে যাচাইকৃত গুগল অ্যাকাউন্ট ব্যবহার করুন।'
+        : 'Your Google account email must be verified to perform this action.';
+    }
+    const targetInfo = path ? ` (${operationType || 'write'}: ${path})` : '';
     return isBn
-      ? 'তথ্য সংরক্ষণ করা যায়নি। অনুগ্রহ করে সব ঘর সঠিকভাবে পূরণ করে আবার চেষ্টা করুন।'
-      : 'Unable to save record. Please verify all fields and try again.';
+      ? `আপনার বর্তমান অ্যাকাউন্টের জন্য এই কাজের অনুমতি নেই${targetInfo}। অনুগ্রহ করে আপনার ভূমিকা ও firestore.rules যাচাই করুন।`
+      : `Permission denied for this operation${targetInfo}. Please verify your staff role and deployed security rules.`;
   }
-  return raw;
+
+  return innerError;
 }
 
 const summarize = (val: unknown): string => {
@@ -1972,6 +2024,16 @@ export async function submitAdmissionToFirestore(
   const guardianNameBn = clamp(form.guardianNameBn, 120);
   const guardianNameEn = clamp(form.guardianNameEn, 120);
 
+  const sanitizedCustomFields: Record<string, string> = {};
+  if (form.customFields && typeof form.customFields === 'object') {
+    for (const [rawKey, rawValue] of Object.entries(form.customFields).slice(0, 30)) {
+      const safeKey = clamp(rawKey, 64);
+      if (safeKey) {
+        sanitizedCustomFields[safeKey] = clamp(String(rawValue ?? ''), 400);
+      }
+    }
+  }
+
   const referenceCode = makeReferenceCode();
 
   try {
@@ -1983,7 +2045,7 @@ export async function submitAdmissionToFirestore(
       applicantNameEn,
       dateOfBirth: form.dateOfBirth,
       applyingClass: form.applyingClass,
-      birthRegNo: clamp(form.birthRegNo || '', 40),
+      birthRegNo: clamp((form.birthRegNo || '').replace(/\D/g, ''), 17),
       previousSchool: clamp(form.previousSchool || '', 160),
       fatherName: clamp(fatherNameBn || fatherNameEn || form.fatherName, 120),
       fatherNameBn,
@@ -2008,7 +2070,7 @@ export async function submitAdmissionToFirestore(
       photoPath: clamp(form.photoPath || '', 300),
       documentUrl: clamp(form.documentUrl || '', 500),
       documentPath: clamp(form.documentPath || '', 300),
-      customFields: form.customFields || {},
+      customFields: sanitizedCustomFields,
       notes: clamp(form.notes || '', 600),
       status: 'pending',
       createdAt: serverTimestamp(),

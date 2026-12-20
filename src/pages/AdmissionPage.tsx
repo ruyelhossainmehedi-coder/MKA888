@@ -25,8 +25,13 @@ interface AdmissionPageProps {
 
 const DRAFT_KEY = 'mka_draft_admission_form';
 const DRAFT_ID_KEY = 'mka_draft_admission_id';
+const DRAFT_REF_KEY = 'mka_draft_admission_ref';
 const DRAFT_SAVED_FLAG_KEY = 'mka_draft_admission_doc_saved';
 const RECEIPT_KEY = 'mka_submitted_admission_receipt';
+
+const BENGALI_DIGITS = '০১২৩৪৫৬৭৮৯';
+const normalizeDigits = (value: string) =>
+  value.replace(/[০-৯]/g, (d) => String(BENGALI_DIGITS.indexOf(d)));
 
 const INITIAL_FORM: AdmissionFormData = {
   applicantName: '',
@@ -141,10 +146,10 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
         ? 'শিক্ষার্থীর নাম (English) প্রদান করুন।'
         : "Please enter student's English name.";
     }
-    if (!form.dateOfBirth) {
-      next.dateOfBirth = isBn ? 'জন্ম তারিখ নির্বাচন করুন।' : 'Please select date of birth.';
+    if (!form.dateOfBirth || !/^\d{4}-\d{2}-\d{2}$/.test(form.dateOfBirth)) {
+      next.dateOfBirth = isBn ? 'সঠিক জন্ম তারিখ নির্বাচন করুন।' : 'Please select a valid date of birth.';
     }
-    const birthDigits = form.birthRegNo.trim();
+    const birthDigits = normalizeDigits(form.birthRegNo).replace(/\D/g, '');
     if (!/^\d{17}$/.test(birthDigits)) {
       next.birthRegNo = isBn
         ? 'অনুগ্রহ করে ঠিক ১৭ ডিজিটের জন্মনিবন্ধন নম্বর (কেবল সংখ্যা) লিখুন।'
@@ -234,7 +239,8 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
         fatherName: form.fatherNameBn.trim() || form.fatherNameEn.trim(),
         motherName: form.motherNameBn.trim() || form.motherNameEn.trim(),
         guardianName: form.guardianNameBn.trim() || form.guardianNameEn.trim(),
-        birthRegNo: form.birthRegNo.replace(/\D/g, '').slice(0, 17),
+        birthRegNo: normalizeDigits(form.birthRegNo).replace(/\D/g, '').slice(0, 17),
+        contactPhonePlaceholder: normalizeDigits(form.contactPhonePlaceholder).trim(),
       };
 
       // Step 1: Save the application record in Firestore first (no orphaned files on validation/Firestore errors)
@@ -244,13 +250,20 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
         setDocAlreadySaved(true);
         try {
           window.localStorage.setItem(DRAFT_SAVED_FLAG_KEY, '1');
+          window.localStorage.setItem(DRAFT_REF_KEY, finalReceipt.previewReference);
         } catch {
           // ignore
         }
       } else {
+        let savedRef = applicationId;
+        try {
+          savedRef = window.localStorage.getItem(DRAFT_REF_KEY) || applicationId;
+        } catch {
+          // ignore
+        }
         finalReceipt = {
           applicationId,
-          previewReference: applicationId,
+          previewReference: savedRef,
           submittedAt: new Date().toLocaleString('en-GB', {
             year: 'numeric',
             month: 'short',
@@ -276,6 +289,12 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
       let photoPath = normalizedForm.photoPath;
       let documentUrl = normalizedForm.documentUrl;
       let documentPath = normalizedForm.documentPath;
+      const newlyAttached: {
+        photoUrl?: string;
+        photoPath?: string;
+        documentUrl?: string;
+        documentPath?: string;
+      } = {};
       let attachedAnyNewFile = false;
 
       if (photoFile && !photoPath) {
@@ -283,14 +302,16 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
           const uploaded = await uploadAdmissionFile(applicationId, photoFile, 'photo');
           photoUrl = uploaded.url;
           photoPath = uploaded.path;
+          newlyAttached.photoUrl = photoUrl;
+          newlyAttached.photoPath = photoPath;
           attachedAnyNewFile = true;
           setForm((prev) => ({ ...prev, photoUrl, photoPath }));
         } catch (uploadErr) {
           setSubmitError(
             `${formatStorageError(uploadErr, isBn)} ${
               isBn
-                ? `(আবেদন তথ্য সংরক্ষিত হয়েছে — ID: ${applicationId}। ফাইলটি আপলোড করে পুনরায় "আবেদন জমা দিন" চাপুন অথবা ফাইল বাদ দিয়ে পুনরায় জমা দিন।)`
-                : `(Application details saved under ID: ${applicationId}. Fix Storage or remove the file to retry without duplicates.)`
+                ? `(আবেদন তথ্য সংরক্ষিত হয়েছে — ID: ${applicationId}। ফাইলটি ছাড়া জমা দিতে চাইলে "ছবি সরান" চেপে পুনরায় "আবেদন জমা দিন" চাপুন।)`
+                : `(Application details saved under ID: ${applicationId}. Remove the file to submit without an attachment, or enable Firebase Storage and retry without creating duplicates.)`
             }`,
           );
           return;
@@ -302,14 +323,16 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
           const uploaded = await uploadAdmissionFile(applicationId, docFile, 'document');
           documentUrl = uploaded.url;
           documentPath = uploaded.path;
+          newlyAttached.documentUrl = documentUrl;
+          newlyAttached.documentPath = documentPath;
           attachedAnyNewFile = true;
           setForm((prev) => ({ ...prev, documentUrl, documentPath }));
         } catch (uploadErr) {
           setSubmitError(
             `${formatStorageError(uploadErr, isBn)} ${
               isBn
-                ? `(আবেদন তথ্য সংরক্ষিত হয়েছে — ID: ${applicationId}। ফাইলটি আপলোড করে পুনরায় "আবেদন জমা দিন" চাপুন অথবা ফাইল বাদ দিয়ে পুনরায় জমা দিন।)`
-                : `(Application details saved under ID: ${applicationId}. Fix Storage or remove the file to retry without duplicates.)`
+                ? `(আবেদন তথ্য সংরক্ষিত হয়েছে — ID: ${applicationId}। ফাইলটি ছাড়া জমা দিতে চাইলে "ডকুমেন্ট সরান" চেপে পুনরায় "আবেদন জমা দিন" চাপুন।)`
+                : `(Application details saved under ID: ${applicationId}. Remove the file to submit without an attachment, or enable Firebase Storage and retry without creating duplicates.)`
             }`,
           );
           return;
@@ -317,12 +340,7 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
       }
 
       if (attachedAnyNewFile) {
-        await attachAdmissionFiles(applicationId, {
-          photoUrl,
-          photoPath,
-          documentUrl,
-          documentPath,
-        });
+        await attachAdmissionFiles(applicationId, newlyAttached);
       }
 
       const completedReceipt: AdmissionPreviewReceipt = {
@@ -336,6 +354,7 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
         window.localStorage.setItem(RECEIPT_KEY, JSON.stringify(completedReceipt));
         window.localStorage.removeItem(DRAFT_KEY);
         window.localStorage.removeItem(DRAFT_ID_KEY);
+        window.localStorage.removeItem(DRAFT_REF_KEY);
         window.localStorage.removeItem(DRAFT_SAVED_FLAG_KEY);
       } catch {
         // ignore storage failures
@@ -364,6 +383,7 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
       window.localStorage.removeItem(RECEIPT_KEY);
       window.localStorage.removeItem(DRAFT_KEY);
       window.localStorage.removeItem(DRAFT_ID_KEY);
+      window.localStorage.removeItem(DRAFT_REF_KEY);
       window.localStorage.removeItem(DRAFT_SAVED_FLAG_KEY);
     } catch {
       // ignore
@@ -571,7 +591,10 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
                   maxLength={17}
                   value={form.birthRegNo}
                   onChange={(e) =>
-                    updateField('birthRegNo', e.target.value.replace(/\D/g, '').slice(0, 17))
+                    updateField(
+                      'birthRegNo',
+                      normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 17),
+                    )
                   }
                   placeholder="00000000000000000"
                   className={`w-full px-3 py-2.5 text-sm font-mono tabular-nums border rounded-lg ${errors.birthRegNo ? 'border-red-600' : 'border-[#DCE5DF]'}`}
@@ -693,7 +716,9 @@ export function AdmissionPage({ language, onNavigateHome }: AdmissionPageProps) 
                   id="adm-phone"
                   type="tel"
                   value={form.contactPhonePlaceholder}
-                  onChange={(e) => updateField('contactPhonePlaceholder', e.target.value)}
+                  onChange={(e) =>
+                    updateField('contactPhonePlaceholder', normalizeDigits(e.target.value))
+                  }
                   placeholder="01XXXXXXXXX"
                   className={`w-full px-3 py-2.5 text-sm border rounded-lg tabular-nums ${errors.contactPhonePlaceholder ? 'border-red-600' : 'border-[#DCE5DF]'}`}
                 />
